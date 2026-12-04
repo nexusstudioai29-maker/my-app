@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Release AAB
 
 on:
   push:
@@ -19,8 +19,17 @@ jobs:
           java-version: '21'
       - run: npm install
       - run: npx cap sync
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Build Unsigned AAB
+        run: cd android && chmod +x gradlew && ./gradlew bundleRelease
+      - name: Sign AAB
+        uses: r0adkll/sign-android-release@v1
+        with:
+          releaseDirectory: android/app/build/outputs/bundle/release
+          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
+          alias: ${{ secrets.ALIAS }}
+          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: app-release-aab
+          path: android/app/build/outputs/bundle/release/*.aab
